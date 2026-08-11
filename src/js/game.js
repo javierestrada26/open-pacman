@@ -120,9 +120,50 @@ function movePacman( game ) {
   wrapTunnel( p, width );
 }
 
+// Distancia Manhattan entre dos puntos (coordenadas redondeadas).
+function manhattan( a, b ) {
+  return Math.abs( Math.round( a.x ) - Math.round( b.x ) ) +
+         Math.abs( Math.round( a.y ) - Math.round( b.y ) );
+}
+
+// Objetivo de cada fantasma segun su personalidad (celda destino).
+function ghostTarget( game, g ) {
+  const p = game.pacman;
+  const px = Math.round( p.x );
+  const py = Math.round( p.y );
+  const pdir = DIRS[ p.dir ] || DIRS.left;
+
+  switch ( g.kind ) {
+    case 'blinky':
+      return { x: px, y: py };
+
+    case 'pinky':
+      return { x: px + 4 * pdir.x, y: py + 4 * pdir.y };
+
+    case 'inky': {
+      const pivot = { x: px + 2 * pdir.x, y: py + 2 * pdir.y };
+      const blinky = game.ghosts[ 0 ];
+      return {
+        x: 2 * pivot.x - Math.round( blinky.x ),
+        y: 2 * pivot.y - Math.round( blinky.y ),
+      };
+    }
+
+    case 'clyde':
+      // Lejano: persigue. Cerca: huye a la esquina inferior izquierda.
+      if ( manhattan( g, p ) > 8 ) return { x: px, y: py };
+      return { x: 1, y: 29 };
+
+    default:
+      return { x: px, y: py };
+  }
+}
+
 function decideGhost( game, g ) {
   const grid = game.grid;
-  const p = game.pacman;
+  const target = ghostTarget( game, g );
+  const tx = Math.round( target.x );
+  const ty = Math.round( target.y );
 
   const options = Object.keys( DIRS ).filter(
     ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
@@ -130,25 +171,19 @@ function decideGhost( game, g ) {
   // Sin salida (callejon): permitir el giro de 180.
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
-  if ( g.kind === 'hunter' ) {
-    const px = Math.round( p.x );
-    const py = Math.round( p.y );
-    let best = choices[ 0 ];
-    let bestDist = Infinity;
-    for ( const dir of choices ) {
-      const d = DIRS[ dir ];
-      const nx = g.x + d.x;
-      const ny = g.y + d.y;
-      const dist = Math.abs( nx - px ) + Math.abs( ny - py );
-      if ( dist < bestDist ) {
-        bestDist = dist;
-        best = dir;
-      }
+  let best = choices[ 0 ];
+  let bestDist = Infinity;
+  for ( const dir of choices ) {
+    const d = DIRS[ dir ];
+    const nx = g.x + d.x;
+    const ny = g.y + d.y;
+    const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
+    if ( dist < bestDist ) {
+      bestDist = dist;
+      best = dir;
     }
-    g.dir = best;
-  } else {
-    g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
+  g.dir = best;
 }
 
 function moveGhost( game, g ) {
