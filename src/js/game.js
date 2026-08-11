@@ -245,10 +245,15 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  // Tras perder una vida: los 4 vuelven a la pen y rearrancan los
+  // temporizadores con demora 0 (no esperan otro ciclo completo).
   game.ghosts.forEach( ( g, i ) => {
     g.x = GHOST_STARTS[ i ].x;
     g.y = GHOST_STARTS[ i ].y;
     g.dir = 'up';
+    g.inPen = true;
+    g.leaving = false;
+    g.releaseAt = game.frame;
   } );
 }
 
