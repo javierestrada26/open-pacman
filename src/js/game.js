@@ -50,6 +50,7 @@ function createGame() {
       speed: GHOST_SPEED,
       kind: g.kind,
       inPen: true,
+      leaving: false,
       releaseAt: startFrame + GHOST_RELEASE_DELAYS[ i ],
     } ) ),
   };
@@ -154,6 +155,42 @@ function moveGhost( game, g ) {
   const grid = game.grid;
   const width = grid[ 0 ].length;
 
+  // --- Encierro en la pen: liberacion escalonada por temporizador.
+  if ( g.inPen ) {
+    if ( game.frame >= g.releaseAt ) {
+      // Se libera: arranca la fase de salida hacia la puerta (y disminuye).
+      g.inPen = false;
+      g.leaving = true;
+      g.dir = 'up';
+    } else {
+      // Encerrado: rebote vertical entre y=13 e y=15 dentro de la pen.
+      if ( aligned( g.x ) && aligned( g.y ) ) {
+        g.x = Math.round( g.x );
+        g.y = Math.round( g.y );
+        if ( g.y <= 13 ) g.dir = 'down';
+        else if ( g.y >= 15 ) g.dir = 'up';
+      }
+      g.y += DIRS[ g.dir ].y * g.speed;
+      return;
+    }
+  }
+
+  // --- Salida de la pen: subida recta hasta alcanzar el corredor (y <= 11).
+  //     Evita que decideGhost desvie al fantasma dentro de la estructura.
+  if ( g.leaving ) {
+    if ( aligned( g.y ) ) {
+      g.y = Math.round( g.y );
+      if ( g.y <= 11 ) {
+        g.leaving = false; // Alcanzado el corredor: operacion normal.
+      }
+    }
+    if ( g.leaving ) {
+      g.y -= g.speed;
+      return;
+    }
+  }
+
+  // --- Operacion normal: decide + move.
   if ( aligned( g.x ) && aligned( g.y ) ) {
     g.x = Math.round( g.x );
     g.y = Math.round( g.y );
