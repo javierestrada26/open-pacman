@@ -15,6 +15,10 @@ const GHOST_SPEED = 0.1;    // 1/10 celda/frame
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
+// Demoras de liberacion de la pen por indice de fantasma (en frames a 60fps).
+//   [0] blinky -> 0 s | [1] pinky -> 3 s | [2] inky -> 7 s | [3] clyde -> 12 s
+const GHOST_RELEASE_DELAYS = [ 0, 180, 420, 720 ];
+
 function createGame() {
   const grid = MAZE.map( ( row ) => row.slice() );
   // La celda de inicio de Pacman arranca sin dot.
@@ -23,12 +27,15 @@ function createGame() {
   let dots = 0;
   for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
 
+  const startFrame = 0;
+
   return {
     state: 'start',
     score: 0,
     lives: 3,
     dotsRemaining: dots,
     grid,
+    frame: startFrame,
     pacman: {
       x: PACMAN_START.x,
       y: PACMAN_START.y,
@@ -36,12 +43,14 @@ function createGame() {
       nextDir: null,
       speed: PACMAN_SPEED,
     },
-    ghosts: GHOST_STARTS.map( ( g ) => ( {
+    ghosts: GHOST_STARTS.map( ( g, i ) => ( {
       x: g.x,
       y: g.y,
       dir: 'up',
       speed: GHOST_SPEED,
       kind: g.kind,
+      inPen: true,
+      releaseAt: startFrame + GHOST_RELEASE_DELAYS[ i ],
     } ) ),
   };
 }
@@ -176,6 +185,7 @@ function collides( a, b ) {
 }
 
 function update( game ) {
+  game.frame++;
   movePacman( game );
   game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
 
