@@ -1,6 +1,6 @@
 # SPEC 01 — Fantasmas con personalidades distintas
 
-> **Estado:** Approved
+> **Estado:** Implementado
 > **Depende de:** —
 > **Fecha:** 2026-08-11
 > **Objetivo:** Los 4 fantasmas del juego persiguen a Pacman con personalidades diferentes (Blinky/Pinky/Inky/Clyde) y uno de ellos lo acecha agresivamente.
