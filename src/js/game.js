@@ -294,6 +294,9 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  // Cancela el modo powered al perder una vida.
+  game.poweredTimer = 0;
+  game.poweredChain = 0;
   // Tras perder una vida: los 4 vuelven a la pen y rearrancan los
   // temporizadores con demora 0 (no esperan otro ciclo completo).
   game.ghosts.forEach( ( g, i ) => {
@@ -303,6 +306,8 @@ function resetPositions( game ) {
     g.inPen = true;
     g.leaving = false;
     g.releaseAt = game.frame;
+    g.frightened = false;
+    g.eaten = false;
   } );
 }
 
