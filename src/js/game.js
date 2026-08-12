@@ -10,8 +10,16 @@ const DIRS = {
 };
 const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
-const PACMAN_SPEED = 0.125; // 1/8 celda/frame -> alinea cada 8 frames
-const GHOST_SPEED = 0.1;    // 1/10 celda/frame
+// Frecuencia logica del juego (steps por segundo). Desacopla la velocidad
+// del framerate del monitor: 60 Hz logicos, sin importar los RAF reales.
+const STEP_HZ = 60;              // steps logicos por segundo
+const STEP_DT = 1000 / STEP_HZ;  // ms por step logico (~16.67)
+
+// Velocidades en celdas/segundo (mas legibles y desacopladas del framerate).
+// A 60 Hz logicos: 8 celdas/s para Pacman y 5.6 celdas/s para los fantasmas
+// (~75 % de la velocidad de Pacman, estilo arcade clasico).
+const PACMAN_SPEED = 8;    // celdas/s -> ~0.1333 celdas/step
+const GHOST_SPEED  = 5.6;  // celdas/s -> ~0.0933 celdas/step
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
@@ -41,13 +49,13 @@ function createGame() {
       y: PACMAN_START.y,
       dir: 'left',
       nextDir: null,
-      speed: PACMAN_SPEED,
+      speed: PACMAN_SPEED / STEP_HZ,
     },
     ghosts: GHOST_STARTS.map( ( g, i ) => ( {
       x: g.x,
       y: g.y,
       dir: 'up',
-      speed: GHOST_SPEED,
+      speed: GHOST_SPEED / STEP_HZ,
       kind: g.kind,
       inPen: true,
       leaving: false,
@@ -284,3 +292,5 @@ function update( game ) {
 window.createGame = createGame;
 window.update = update;
 window.DIRS = DIRS;
+window.STEP_HZ = STEP_HZ;
+window.STEP_DT = STEP_DT;
