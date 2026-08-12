@@ -202,9 +202,17 @@ function ghostTarget( game, g ) {
 
 function decideGhost( game, g ) {
   const grid = game.grid;
-  const target = ghostTarget( game, g );
-  const tx = Math.round( target.x );
-  const ty = Math.round( target.y );
+  // Asustado: huye de Pacman (maximiza la distancia Manhattan). No aplica
+  // las personalidades de ghostTarget.
+  let tx, ty;
+  if ( g.frightened ) {
+    tx = Math.round( game.pacman.x );
+    ty = Math.round( game.pacman.y );
+  } else {
+    const target = ghostTarget( game, g );
+    tx = Math.round( target.x );
+    ty = Math.round( target.y );
+  }
 
   const options = Object.keys( DIRS ).filter(
     ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
@@ -213,13 +221,13 @@ function decideGhost( game, g ) {
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
   let best = choices[ 0 ];
-  let bestDist = Infinity;
+  let bestDist = g.frightened ? -Infinity : Infinity;
   for ( const dir of choices ) {
     const d = DIRS[ dir ];
     const nx = g.x + d.x;
     const ny = g.y + d.y;
     const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
-    if ( dist < bestDist ) {
+    if ( g.frightened ? dist > bestDist : dist < bestDist ) {
       bestDist = dist;
       best = dir;
     }
