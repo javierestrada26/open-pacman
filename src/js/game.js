@@ -29,13 +29,21 @@ const GHOST_SPEED  = 5;    // celdas/s -> 1/12 celdas/step
 //   [0] blinky -> 0 s | [1] pinky -> 3 s | [2] inky -> 7 s | [3] clyde -> 12 s
 const GHOST_RELEASE_DELAYS = [ 0, 180, 420, 720 ];
 
+// --- Power Pellet / modo powered -------------------------------------------
+//   poweredTimer: frames restantes de modo powered (0 = inactivo)
+//   poweredChain: fantasmas comidos en la cadena del power actual
+const POWER_DURATION     = 420;   // 7 s a 60 Hz logicos
+const POWER_WARN         = 120;   // ultimos 2 s parpadean
+const GHOST_EATEN_SCORE  = [ 200, 400, 800, 1600 ];
+const POWER_PELLET_SCORE = 50;
+
 function createGame() {
   const grid = MAZE.map( ( row ) => row.slice() );
   // La celda de inicio de Pacman arranca sin dot.
   grid[ PACMAN_START.y ][ PACMAN_START.x ] = 0;
 
   let dots = 0;
-  for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
+  for ( const row of grid ) for ( const v of row ) if ( v === 2 || v === 4 ) dots++;
 
   const startFrame = 0;
 
@@ -46,6 +54,8 @@ function createGame() {
     dotsRemaining: dots,
     grid,
     frame: startFrame,
+    poweredTimer: 0,
+    poweredChain: 0,
     pacman: {
       x: PACMAN_START.x,
       y: PACMAN_START.y,
@@ -62,6 +72,8 @@ function createGame() {
       inPen: true,
       leaving: false,
       releaseAt: startFrame + GHOST_RELEASE_DELAYS[ i ],
+      frightened: false,
+      eaten: false,
     } ) ),
   };
 }
