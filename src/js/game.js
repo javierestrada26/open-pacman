@@ -139,11 +139,11 @@ function movePacman( game ) {
       game.dotsRemaining--;
       game.poweredTimer = POWER_DURATION;
       game.poweredChain = 0;
-      // Asusta a los fantasmas libres e invierte su direccion (solo si
-      // estan alineados por celda, igual que decideGhost).
+      // Asusta a todos los fantasmas e invierte la direccion de los que
+      // estan libres (no en pen / saliendo) y alineados por celda.
       game.ghosts.forEach( ( g ) => {
-        if ( g.inPen || g.leaving ) return;
         g.frightened = true;
+        if ( g.inPen || g.leaving ) return;
         if ( aligned( g.x ) && aligned( g.y ) ) {
           g.x = Math.round( g.x );
           g.y = Math.round( g.y );
@@ -365,3 +365,4 @@ window.update = update;
 window.DIRS = DIRS;
 window.STEP_HZ = STEP_HZ;
 window.STEP_DT = STEP_DT;
+window.POWER_WARN = POWER_WARN;
