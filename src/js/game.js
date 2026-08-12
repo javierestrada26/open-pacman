@@ -307,6 +307,16 @@ function update( game ) {
   movePacman( game );
   game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
 
+  // --- Modo powered: contar temporizador y apagarlo al expirar.
+  if ( game.poweredTimer > 0 ) {
+    game.poweredTimer--;
+    if ( game.poweredTimer <= 0 ) {
+      game.poweredTimer = 0;
+      game.poweredChain = 0;
+      game.ghosts.forEach( ( g ) => { g.frightened = false; } );
+    }
+  }
+
   for ( const g of game.ghosts ) {
     if ( collides( game.pacman, g ) ) {
       game.lives--;
