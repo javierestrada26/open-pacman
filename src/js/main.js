@@ -9,6 +9,13 @@ const actionBtn = document.getElementById( 'action-btn' );
 let game = createGame();
 let frame = 0;
 
+// Timestep fijo con acumulador: la logica avanza a 60 Hz constantes
+// independientemente del RAF del monitor (60/120/144 Hz...).
+let acc = 0;
+let last = performance.now();
+const MAX_ELAPSED = 200;        // cap anti-espiral (ms) al volver de un tab
+const MAX_STEPS_PER_TICK = 5;   // tope de steps logicos por RAF
+
 const KEY_DIR = {
   ArrowLeft: 'left',
   ArrowRight: 'right',
@@ -34,18 +41,33 @@ function showOverlay( title, cls, btnLabel ) {
 function startGame() {
   game = createGame();
   game.state = 'playing';
+  // Reiniciar el acumulador para no disparar un burst de steps al arrancar.
+  acc = 0;
+  last = performance.now();
   overlay.classList.remove( 'show' );
 }
 
 if ( actionBtn ) actionBtn.addEventListener( 'click', startGame );
 
 function loop() {
-  frame++;
+  const now = performance.now();
+  const elapsed = Math.min( now - last, MAX_ELAPSED );
+  last = now;
+
   if ( game.state === 'playing' ) {
-    update( game );
+    acc += elapsed;
+    let steps = 0;
+    while ( acc >= STEP_DT && steps < MAX_STEPS_PER_TICK ) {
+      update( game );
+      frame++;
+      acc -= STEP_DT;
+      steps++;
+      if ( game.state !== 'playing' ) break;
+    }
     if ( game.state === 'won' ) showOverlay( 'GANASTE', 'win', 'Reiniciar' );
     else if ( game.state === 'lost' ) showOverlay( 'PERDISTE', 'lose', 'Reiniciar' );
   }
+
   draw( ctx, game, frame );
   requestAnimationFrame( loop );
 }
