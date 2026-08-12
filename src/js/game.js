@@ -16,10 +16,12 @@ const STEP_HZ = 60;              // steps logicos por segundo
 const STEP_DT = 1000 / STEP_HZ;  // ms por step logico (~16.67)
 
 // Velocidades en celdas/segundo (mas legibles y desacopladas del framerate).
-// A 60 Hz logicos: 8 celdas/s para Pacman y 5.6 celdas/s para los fantasmas
-// (~75 % de la velocidad de Pacman, estilo arcade clasico).
-const PACMAN_SPEED = 8;    // celdas/s -> ~0.1333 celdas/step
-const GHOST_SPEED  = 5.6;  // celdas/s -> ~0.0933 celdas/step
+// A 60 Hz logicos: 7.5 celdas/s para Pacman y 5 celdas/s para los fantasmas
+// (~67 % de la velocidad de Pacman). Elegidas como multiplos de 1/N con N
+// entero (1/8 y 1/12 celdas/step) para preservar la alineacion por celda
+// de la que depende movePacman/moveGhost.
+const PACMAN_SPEED = 7.5;  // celdas/s -> 1/8  celdas/step
+const GHOST_SPEED  = 5;    // celdas/s -> 1/12 celdas/step
 
 // Crea una partida nueva. Copia MAZE (pristino) a game.grid para poder comer
 // dots sin destruir el original, y reiniciar.
