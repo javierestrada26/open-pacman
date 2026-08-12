@@ -326,7 +326,22 @@ function update( game ) {
   }
 
   for ( const g of game.ghosts ) {
-    if ( collides( game.pacman, g ) ) {
+    if ( !collides( game.pacman, g ) ) continue;
+    if ( g.frightened ) {
+      // Come al fantasma asustado: puntaje encadenado y reubicacion a la pen.
+      g.eaten = true;
+      game.score += GHOST_EATEN_SCORE[ game.poweredChain % 4 ];
+      game.poweredChain++;
+      const idx = game.ghosts.indexOf( g );
+      g.x = GHOST_STARTS[ idx ].x;
+      g.y = GHOST_STARTS[ idx ].y;
+      g.dir = 'up';
+      g.inPen = true;
+      g.leaving = false;
+      g.releaseAt = game.frame;
+      g.frightened = false;
+      g.eaten = false;
+    } else {
       game.lives--;
       if ( game.lives <= 0 ) {
         game.state = 'lost';
