@@ -29,13 +29,21 @@ const GHOST_SPEED  = 5;    // celdas/s -> 1/12 celdas/step
 //   [0] blinky -> 0 s | [1] pinky -> 3 s | [2] inky -> 7 s | [3] clyde -> 12 s
 const GHOST_RELEASE_DELAYS = [ 0, 180, 420, 720 ];
 
+// --- Power Pellet / modo powered -------------------------------------------
+//   poweredTimer: frames restantes de modo powered (0 = inactivo)
+//   poweredChain: fantasmas comidos en la cadena del power actual
+const POWER_DURATION     = 420;   // 7 s a 60 Hz logicos
+const POWER_WARN         = 120;   // ultimos 2 s parpadean
+const GHOST_EATEN_SCORE  = [ 200, 400, 800, 1600 ];
+const POWER_PELLET_SCORE = 50;
+
 function createGame() {
   const grid = MAZE.map( ( row ) => row.slice() );
   // La celda de inicio de Pacman arranca sin dot.
   grid[ PACMAN_START.y ][ PACMAN_START.x ] = 0;
 
   let dots = 0;
-  for ( const row of grid ) for ( const v of row ) if ( v === 2 ) dots++;
+  for ( const row of grid ) for ( const v of row ) if ( v === 2 || v === 4 ) dots++;
 
   const startFrame = 0;
 
@@ -46,6 +54,8 @@ function createGame() {
     dotsRemaining: dots,
     grid,
     frame: startFrame,
+    poweredTimer: 0,
+    poweredChain: 0,
     pacman: {
       x: PACMAN_START.x,
       y: PACMAN_START.y,
@@ -62,6 +72,8 @@ function createGame() {
       inPen: true,
       leaving: false,
       releaseAt: startFrame + GHOST_RELEASE_DELAYS[ i ],
+      frightened: false,
+      eaten: false,
     } ) ),
   };
 }
@@ -120,6 +132,25 @@ function movePacman( game ) {
       game.score += 10;
       game.dotsRemaining--;
     }
+    // Comer Power Pellet: activa modo powered.
+    if ( grid[ p.y ][ p.x ] === 4 ) {
+      grid[ p.y ][ p.x ] = 0;
+      game.score += POWER_PELLET_SCORE;
+      game.dotsRemaining--;
+      game.poweredTimer = POWER_DURATION;
+      game.poweredChain = 0;
+      // Asusta a todos los fantasmas e invierte la direccion de los que
+      // estan libres (no en pen / saliendo) y alineados por celda.
+      game.ghosts.forEach( ( g ) => {
+        g.frightened = true;
+        if ( g.inPen || g.leaving ) return;
+        if ( aligned( g.x ) && aligned( g.y ) ) {
+          g.x = Math.round( g.x );
+          g.y = Math.round( g.y );
+          g.dir = OPPOSITE[ g.dir ];
+        }
+      } );
+    }
     // Si no puede seguir, se detiene en la celda.
     if ( !canMove( grid, p.x, p.y, p.dir, 'pacman' ) ) return;
   }
@@ -171,9 +202,17 @@ function ghostTarget( game, g ) {
 
 function decideGhost( game, g ) {
   const grid = game.grid;
-  const target = ghostTarget( game, g );
-  const tx = Math.round( target.x );
-  const ty = Math.round( target.y );
+  // Asustado: huye de Pacman (maximiza la distancia Manhattan). No aplica
+  // las personalidades de ghostTarget.
+  let tx, ty;
+  if ( g.frightened ) {
+    tx = Math.round( game.pacman.x );
+    ty = Math.round( game.pacman.y );
+  } else {
+    const target = ghostTarget( game, g );
+    tx = Math.round( target.x );
+    ty = Math.round( target.y );
+  }
 
   const options = Object.keys( DIRS ).filter(
     ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
@@ -182,13 +221,13 @@ function decideGhost( game, g ) {
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
   let best = choices[ 0 ];
-  let bestDist = Infinity;
+  let bestDist = g.frightened ? -Infinity : Infinity;
   for ( const dir of choices ) {
     const d = DIRS[ dir ];
     const nx = g.x + d.x;
     const ny = g.y + d.y;
     const dist = Math.abs( nx - tx ) + Math.abs( ny - ty );
-    if ( dist < bestDist ) {
+    if ( g.frightened ? dist > bestDist : dist < bestDist ) {
       bestDist = dist;
       best = dir;
     }
@@ -255,6 +294,9 @@ function resetPositions( game ) {
   p.y = PACMAN_START.y;
   p.dir = 'left';
   p.nextDir = null;
+  // Cancela el modo powered al perder una vida.
+  game.poweredTimer = 0;
+  game.poweredChain = 0;
   // Tras perder una vida: los 4 vuelven a la pen y rearrancan los
   // temporizadores con demora 0 (no esperan otro ciclo completo).
   game.ghosts.forEach( ( g, i ) => {
@@ -264,6 +306,8 @@ function resetPositions( game ) {
     g.inPen = true;
     g.leaving = false;
     g.releaseAt = game.frame;
+    g.frightened = false;
+    g.eaten = false;
   } );
 }
 
@@ -276,8 +320,33 @@ function update( game ) {
   movePacman( game );
   game.ghosts.forEach( ( g ) => moveGhost( game, g ) );
 
+  // --- Modo powered: contar temporizador y apagarlo al expirar.
+  if ( game.poweredTimer > 0 ) {
+    game.poweredTimer--;
+    if ( game.poweredTimer <= 0 ) {
+      game.poweredTimer = 0;
+      game.poweredChain = 0;
+      game.ghosts.forEach( ( g ) => { g.frightened = false; } );
+    }
+  }
+
   for ( const g of game.ghosts ) {
-    if ( collides( game.pacman, g ) ) {
+    if ( !collides( game.pacman, g ) ) continue;
+    if ( g.frightened ) {
+      // Come al fantasma asustado: puntaje encadenado y reubicacion a la pen.
+      g.eaten = true;
+      game.score += GHOST_EATEN_SCORE[ game.poweredChain % 4 ];
+      game.poweredChain++;
+      const idx = game.ghosts.indexOf( g );
+      g.x = GHOST_STARTS[ idx ].x;
+      g.y = GHOST_STARTS[ idx ].y;
+      g.dir = 'up';
+      g.inPen = true;
+      g.leaving = false;
+      g.releaseAt = game.frame;
+      g.frightened = false;
+      g.eaten = false;
+    } else {
       game.lives--;
       if ( game.lives <= 0 ) {
         game.state = 'lost';
@@ -296,3 +365,4 @@ window.update = update;
 window.DIRS = DIRS;
 window.STEP_HZ = STEP_HZ;
 window.STEP_DT = STEP_DT;
+window.POWER_WARN = POWER_WARN;
