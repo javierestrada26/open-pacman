@@ -132,6 +132,25 @@ function movePacman( game ) {
       game.score += 10;
       game.dotsRemaining--;
     }
+    // Comer Power Pellet: activa modo powered.
+    if ( grid[ p.y ][ p.x ] === 4 ) {
+      grid[ p.y ][ p.x ] = 0;
+      game.score += POWER_PELLET_SCORE;
+      game.dotsRemaining--;
+      game.poweredTimer = POWER_DURATION;
+      game.poweredChain = 0;
+      // Asusta a los fantasmas libres e invierte su direccion (solo si
+      // estan alineados por celda, igual que decideGhost).
+      game.ghosts.forEach( ( g ) => {
+        if ( g.inPen || g.leaving ) return;
+        g.frightened = true;
+        if ( aligned( g.x ) && aligned( g.y ) ) {
+          g.x = Math.round( g.x );
+          g.y = Math.round( g.y );
+          g.dir = OPPOSITE[ g.dir ];
+        }
+      } );
+    }
     // Si no puede seguir, se detiene en la celda.
     if ( !canMove( grid, p.x, p.y, p.dir, 'pacman' ) ) return;
   }
